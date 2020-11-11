@@ -114,7 +114,7 @@ async function getLocalFile(distFile) {
 }
 
 async function handleEvent({ currentHash, dest, event, filename, src }) {
-  if (filename !== fs.path.basename(src) || event !== "change") return;
+  if (filename !== fs.path.basename(src) || event !== "change") return currentHash;
 
   if (await sum(src) !== currentHash)
     await fixLineEnding(src);
