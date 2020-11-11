@@ -73,7 +73,14 @@ async function fixLineEnding(filepath, le = "\n") {
   return fs.promises.writeFile(filepath, fixedContent);
 }
 
-function getDistFile() {
+async function getDistFile() {
+  const filename = getDistFilename();
+
+  if (!await exists(filename)) await createEslintFile(filename);
+  return filename;
+}
+
+function getDistFilename() {
   if (eslintfile)
     return fs.path.resolve(eslintfile);
   return fs.path.resolve(".eslintrc.json");
@@ -185,10 +192,7 @@ async function sum(filepath) {
 }
 
 async function watch() {
-  const distFile = getDistFile();
-
-  if (!await exists(distFile))
-    await createEslintFile(distFile);
+  const distFile = await getDistFile();
   const localFile = await getLocalFile(distFile);
   return watchFiles(distFile, localFile);
 }
