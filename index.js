@@ -193,7 +193,10 @@ async function sum(filepath) {
 
 async function watch() {
   const distFile = await getDistFile();
+  const type = await getEslintType(distFile);
   const localFile = await getLocalFile(distFile);
+
+  console.info(`Recognized type: ${type}\nSource file: ${localFile}`);
   return watchFiles(distFile, localFile);
 }
 
