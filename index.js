@@ -1,25 +1,37 @@
-const fs = require('fs');
-fs.path = require('path');
-const sha1 = require('sha1');
-const childProcess = require('child_process');
-const readline = require('readline');
+const childProcess = require("child_process");
+const fs = require("fs");
+const readline = require("readline");
+
+fs.path = require("path");
+
+const sha1 = require("sha1");
 const diff = require("diff");
 const chalk = require("chalk");
-const JSONParse = require('json-parse-safe');
+const JSONParse = require("json-parse-safe");
 
 const [, , eslintfile] = process.argv;
+
+const DELAY = 200;
 
 async function compareFiles(fileA, fileB) {
   return await sum(fileA) === await sum(fileB);
 }
 
 async function createEslintFile(path) {
-  const availableTypes = (await fs.promises.readdir(__dirname)
-    ).filter(name => name.endsWith(".eslintrc.json"));
-  let response;
-  while (!(response > 0 && response <= availableTypes.length))
-    response = await prompt("Select type :\n" + availableTypes.map((name, index) => `${index + 1}: ${name.slice(0, -14)} \n`).join(""));
+  const availableTypes = (await fs.promises.readdir(__dirname))
+    .filter(name => name.endsWith(".eslintrc.json") && !name.startsWith("."));
+  let response = null;
+
+  while (!(response > 0 && response <= availableTypes.length)) {
+    // eslint-disable-next-line no-await-in-loop
+    response = await prompt(`Select type :\n${
+      availableTypes
+        .map((name, index) => `${index + 1}: ${name.slice(0, -".eslintrc.json".length)}`)
+        .join("\n")
+    }\n`);
+  }
   const file = fs.path.resolve(__dirname, availableTypes[response - 1]);
+
   await fs.promises.copyFile(file, path);
 }
 
@@ -27,7 +39,7 @@ function endProcess(subprocess) {
   if (subprocess.exitCode !== null)
     return Promise.resolve(subprocess.exitCode);
   return new Promise(resolve => {
-    subprocess.on('close', () => resolve(subprocess.exitCode));
+    subprocess.on("close", () => resolve(subprocess.exitCode));
   });
 }
 
@@ -39,25 +51,25 @@ function endWatcher(watcher) {
 
 async function executeAt(cb, ms) {
   await sleep(ms);
-  cb();
+  return cb();
 }
 
 async function exists(path) {
   try {
     const stats = await fs.promises.stat(path);
     return stats;
-  } catch(err) {
+  } catch (err) {
     if (err.code === "ENOENT") return false;
-    else throw err;
+    throw err;
   }
 }
 
-async function fixLineEnding(filepath, le="\n") {
+async function fixLineEnding(filepath, le = "\n") {
   const content = await fs.promises.readFile(filepath, "utf8");
   const fixedContent = content
-    .replace(/\r\r\n/gu, "\n")
-    .replace(/\r\n/gu, "\n")
-    .replace(/\r/gu, "\n");
+    .replace(/\r\r\n/gu, le)
+    .replace(/\r\n/gu, le)
+    .replace(/\r/gu, le);
   return fs.promises.writeFile(filepath, fixedContent);
 }
 
@@ -101,7 +113,7 @@ async function getLocalFile(distFile) {
   return fs.path.resolve(__dirname, `${type}.eslintrc.json`);
 }
 
-async function handleEvent(event, filename, src, dest, currentHash) {
+async function handleEvent({ currentHash, dest, event, filename, src }) {
   if (filename !== fs.path.basename(src) || event !== "change") return;
 
   if (await sum(src) !== currentHash)
@@ -112,8 +124,9 @@ async function handleEvent(event, filename, src, dest, currentHash) {
   if (hash !== currentHash) {
     const srcContent = await fs.promises.readFile(src, "utf8");
     const destContent = await fs.promises.readFile(dest, "utf8");
-    console.log(`\n\nfrom ${src}`)
-    diff.diffLines(destContent, srcContent).forEach(write_diff);
+
+    console.info(`\n\nfrom ${src}`);
+    diff.diffLines(destContent, srcContent).forEach(writeDiff);
     await fs.promises.copyFile(src, dest);
   }
 
@@ -133,27 +146,30 @@ async function merge(fileA, fileB) {
   if (await compareFiles(fileA, fileB)) return;
 
   let response = "y";
-  while(response.toLowerCase() === "y") {
+
+  while (response.toLowerCase() === "y") {
+    /* eslint-disable no-await-in-loop */
     await meld(fileA, fileB);
     if (await compareFiles(fileA, fileB)) return;
-    do {
+    do
       response = await prompt("The files dos not matche, retry ? y/N", "N");
-    } while (!["y","n"].includes(response.toLowerCase()));
+    while (!["y", "n"].includes(response.toLowerCase()));
+    /* eslint-enable no-await-in-loop */
   }
 
   throw new Error("Uncompleted merge.");
 }
 
 function prompt(message, defaultValue) {
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     const rl = readline.createInterface({
       input: process.stdin,
-      output: process.stdout
+      output: process.stdout,
     });
 
-    rl.question(message, (answer) => {
+    rl.question(message, answer => {
       rl.close();
-      resolve(answer || defaultValue || '');
+      resolve(answer || defaultValue || "");
     });
   });
 }
@@ -169,49 +185,53 @@ async function sum(filepath) {
 
 async function watch() {
   const distFile = getDistFile();
+
   if (!await exists(distFile))
-    await createEslintFile(distFile)
+    await createEslintFile(distFile);
   const localFile = await getLocalFile(distFile);
   return watchFiles(distFile, localFile);
 }
 
 async function watchFiles(fileA, fileB) {
-  console.log("Merging ...");
+  console.info("Merging ...");
   await merge(fileA, fileB);
   let currentHash = await sum(fileA);
   let running = false;
   const watchers = [[fileA, fileB], [fileB, fileA]].map(([src, dest]) => {
     return fs.watch(fs.path.dirname(src), watcher);
-    function watcher(event, filename, force=false){
+    function watcher(event, filename, force = false) {
       if (running && !force) return;
       running = true;
-      handleEvent(event, filename, src, dest, currentHash)
-      .then(newHash => {
-        running = false;
-        currentHash = newHash;
-      })
-      .catch(err => {
-        if (err.code === "EBUSY") return executeAt(() => watcher(event, filename, true), 200);
-        console.log(chalk.red("HANDLE EVENT ERROR"), err);
-        process.exit();
-      });
+      handleEvent({ currentHash, dest, event, filename, src })
+        .then(newHash => {
+          running = false;
+          currentHash = newHash;
+        })
+        .catch(err => {
+          if (err.code === "EBUSY") return executeAt(() => watcher(event, filename, true), DELAY);
+          console.error(chalk.red("HANDLE EVENT ERROR"), err);
+          throw err;
+        });
     }
   });
-  console.log("Watching started.");
+
+  console.info("Watching started.");
   await Promise.all(watchers.map(endWatcher));
 }
 
-function write_diff(chunk) {
-  var value = chunk.value;
-  if (chunk.added) {
+function writeDiff(chunk) {
+  const { value } = chunk;
+
+  if (chunk.added)
     process.stdout.write(chalk.green(value));
-  } else if (chunk.removed) {
+  else if (chunk.removed)
     process.stdout.write(chalk.red(value));
-  } else {
-    const lines = value.split('\n');
+  else {
+    const lines = value.split("\n");
+
     if (lines.length > 6) {
       process.stdout.write(lines.slice(0, 3).join("\n"));
-      process.stdout.write(`\n${lines[3].replace(/^(\s*).*$/u, "$1")}...\n`);
+      process.stdout.write(`\n${lines[3].replace(/^(?<indent>\s*).*$/u, "$1")}...\n`);
       process.stdout.write(lines.slice(-4).join("\n"));
     } else process.stdout.write(value);
   }
