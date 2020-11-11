@@ -134,10 +134,11 @@ async function handleEvent({ currentHash, dest, event, filename, src }) {
 }
 
 function meld(fileA, fileB) {
-  if (!process.env.PATH.split(":").includes("C:\\Program Files (x86)\\Meld\\lib"))
-    process.env.PATH += ";C:\\Program Files (x86)\\Meld\\lib";
-
-  const subprocess = childProcess.spawn("C:\\Program Files (x86)\\Meld\\Meld.exe", [fileA, fileB]);
+  const subprocess = childProcess.execFile(
+    "C:\\Program Files (x86)\\Meld\\Meld.exe",
+    [fileA, fileB],
+    { cwd: "C:\\Program Files (x86)\\Meld\\lib" }
+  );
   return endProcess(subprocess);
 }
 
