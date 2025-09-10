@@ -1,13 +1,13 @@
-const childProcess = require("child_process");
-const fs = require("fs");
-const readline = require("readline");
+const childProcess = require('child_process');
+const fs = require('fs');
+const readline = require('readline');
 
-fs.path = require("path");
+fs.path = require('path');
 
-const sha1 = require("sha1");
-const diff = require("diff");
-const chalk = require("chalk");
-const JSONParse = require("json-parse-safe");
+const chalk = require('chalk');
+const diff = require('diff');
+const JSONParse = require('json-parse-safe');
+const sha1 = require('sha1');
 
 const [, , eslintfile] = process.argv;
 
@@ -19,15 +19,15 @@ async function compareFiles(fileA, fileB) {
 
 async function createEslintFile(path) {
   const availableTypes = (await fs.promises.readdir(__dirname))
-    .filter(name => name.endsWith(".eslintrc.json") && !name.startsWith("."));
+    .filter(name => name.endsWith('.eslintrc.json') && !name.startsWith('.'));
   let response = null;
 
   while (!(response > 0 && response <= availableTypes.length)) {
     // eslint-disable-next-line no-await-in-loop
     response = await prompt(`Select type :\n${
       availableTypes
-        .map((name, index) => `${index + 1}: ${name.slice(0, -".eslintrc.json".length)}`)
-        .join("\n")
+        .map((name, index) => `${index + 1}: ${name.slice(0, -'.eslintrc.json'.length)}`)
+        .join('\n')
     }\n`);
   }
   const file = fs.path.resolve(__dirname, availableTypes[response - 1]);
@@ -39,13 +39,13 @@ function endProcess(subprocess) {
   if (subprocess.exitCode !== null)
     return Promise.resolve(subprocess.exitCode);
   return new Promise(resolve => {
-    subprocess.on("close", () => resolve(subprocess.exitCode));
+    subprocess.on('close', () => resolve(subprocess.exitCode));
   });
 }
 
 function endWatcher(watcher) {
   return new Promise(resolve => {
-    watcher.on("close", resolve);
+    watcher.on('close', resolve);
   });
 }
 
@@ -59,16 +59,16 @@ async function exists(path) {
     const stats = await fs.promises.stat(path);
     return stats;
   } catch (err) {
-    if (err.code === "ENOENT") return false;
+    if (err.code === 'ENOENT') return false;
     throw err;
   }
 }
 
-async function fixLineEnding(filepath, le = "\n") {
-  const content = await fs.promises.readFile(filepath, "utf8");
+async function fixLineEnding(filepath, le = '\n') {
+  const content = await fs.promises.readFile(filepath, 'utf8');
   const fixedContent = content
-    .replace(/\r\r\n/gu, le)
-    .replace(/\r\n/gu, le)
+    .replace(/\r\r\n/gu, '\r\n')
+    .replace(/\r\n/gu, '\r')
     .replace(/\r/gu, le);
   return fs.promises.writeFile(filepath, fixedContent);
 }
@@ -83,11 +83,11 @@ async function getDistFile() {
 function getDistFilename() {
   if (eslintfile)
     return fs.path.resolve(eslintfile);
-  return fs.path.resolve(".eslintrc.json");
+  return fs.path.resolve('.eslintrc.json');
 }
 
 async function getEslintType(distFile) {
-  const fileContent = await fs.promises.readFile(distFile, "utf8");
+  const fileContent = await fs.promises.readFile(distFile, 'utf8');
   const { error, value: fileValue } = JSONParse(fileContent);
 
   if (error) {
@@ -95,8 +95,8 @@ async function getEslintType(distFile) {
 
     error.message = `\nUnable to parse your eslint config file\n${error.message}`;
     if ((/^Unexpected token , in JSON at position \d+$/u).test(message)) {
-      const position = error.message.split(" ").pop();
-      const lines = fileContent.slice(0, position).split("\n");
+      const position = error.message.split(' ').pop();
+      const lines = fileContent.slice(0, position).split('\n');
       const line = lines.length;
       const pos = lines.pop().length + 1;
 
@@ -106,12 +106,12 @@ async function getEslintType(distFile) {
   }
 
   if (fileValue.env.browser) {
-    if (fileValue.env.node) return "node-browser";
-    if (fileValue.plugins.includes("react")) return "react";
-    throw new Error("Type de projet non pris en charge.");
+    if (fileValue.env.node) return 'node-browser';
+    if (fileValue.plugins.includes('react')) return 'react';
+    throw new Error('Type de projet non pris en charge.');
   } else {
-    if (fileValue.env.node) return "node";
-    throw new Error("Type de projet non pris en charge.");
+    if (fileValue.env.node) return 'node';
+    throw new Error('Type de projet non pris en charge.');
   }
 }
 
@@ -121,7 +121,7 @@ async function getLocalFile(distFile) {
 }
 
 async function handleEvent({ currentHash, dest, event, filename, src }) {
-  if (filename !== fs.path.basename(src) || event !== "change") return currentHash;
+  if (filename !== fs.path.basename(src) || event !== 'change') return currentHash;
 
   if (await sum(src) !== currentHash)
     await fixLineEnding(src);
@@ -129,8 +129,8 @@ async function handleEvent({ currentHash, dest, event, filename, src }) {
   const hash = await sum(src);
 
   if (hash !== currentHash) {
-    const srcContent = await fs.promises.readFile(src, "utf8");
-    const destContent = await fs.promises.readFile(dest, "utf8");
+    const srcContent = await fs.promises.readFile(src, 'utf8');
+    const destContent = await fs.promises.readFile(dest, 'utf8');
 
     console.info(`\n\nfrom ${src}`);
     diff.diffLines(destContent, srcContent).forEach(writeDiff);
@@ -142,9 +142,9 @@ async function handleEvent({ currentHash, dest, event, filename, src }) {
 
 function meld(fileA, fileB) {
   const subprocess = childProcess.execFile(
-    "C:\\Program Files (x86)\\Meld\\Meld.exe",
+    'C:\\Program Files (x86)\\Meld\\Meld.exe',
     [fileA, fileB],
-    { cwd: "C:\\Program Files (x86)\\Meld\\lib" }
+    { cwd: 'C:\\Program Files (x86)\\Meld\\lib' }
   );
   return endProcess(subprocess);
 }
@@ -153,19 +153,19 @@ async function merge(fileA, fileB) {
   await Promise.all([fileA, fileB].map(fixLineEnding));
   if (await compareFiles(fileA, fileB)) return;
 
-  let response = "y";
+  let response = 'y';
 
-  while (response.toLowerCase() === "y") {
+  while (response.toLowerCase() === 'y') {
     /* eslint-disable no-await-in-loop */
     await meld(fileA, fileB);
     if (await compareFiles(fileA, fileB)) return;
     do
-      response = await prompt("The files dos not matche, retry ? y/N", "N");
-    while (!["y", "n"].includes(response.toLowerCase()));
+      response = await prompt('The files dos not matche, retry ? y/N', 'N');
+    while (!['y', 'n'].includes(response.toLowerCase()));
     /* eslint-enable no-await-in-loop */
   }
 
-  throw new Error("Uncompleted merge.");
+  throw new Error('Uncompleted merge.');
 }
 
 function prompt(message, defaultValue) {
@@ -177,7 +177,7 @@ function prompt(message, defaultValue) {
 
     rl.question(message, answer => {
       rl.close();
-      resolve(answer || defaultValue || "");
+      resolve(answer || defaultValue || '');
     });
   });
 }
@@ -201,7 +201,7 @@ async function watch() {
 }
 
 async function watchFiles(fileA, fileB) {
-  console.info("Merging ...");
+  console.info('Merging ...');
   await merge(fileA, fileB);
   let currentHash = await sum(fileA);
   let running = false;
@@ -216,14 +216,14 @@ async function watchFiles(fileA, fileB) {
           currentHash = newHash;
         })
         .catch(err => {
-          if (err.code === "EBUSY") return executeAt(() => watcher(event, filename, true), DELAY);
-          console.error(chalk.red("HANDLE EVENT ERROR"), err);
+          if (err.code === 'EBUSY') return executeAt(() => watcher(event, filename, true), DELAY);
+          console.error(chalk.red('HANDLE EVENT ERROR'), err);
           throw err;
         });
     }
   });
 
-  console.info("Watching started.");
+  console.info('Watching started.');
   await Promise.all(watchers.map(endWatcher));
 }
 
@@ -235,12 +235,12 @@ function writeDiff(chunk) {
   else if (chunk.removed)
     process.stdout.write(chalk.red(value));
   else {
-    const lines = value.split("\n");
+    const lines = value.split('\n');
 
     if (lines.length > 6) {
-      process.stdout.write(lines.slice(0, 3).join("\n"));
-      process.stdout.write(`\n${lines[3].replace(/^(?<indent>\s*).*$/u, "$1")}...\n`);
-      process.stdout.write(lines.slice(-4).join("\n"));
+      process.stdout.write(lines.slice(0, 3).join('\n'));
+      process.stdout.write(`\n${lines[3].replace(/^(?<indent>\s*).*$/u, '$1')}...\n`);
+      process.stdout.write(lines.slice(-4).join('\n'));
     } else process.stdout.write(value);
   }
 }

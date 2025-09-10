@@ -1,13 +1,13 @@
 {
-  "name": "eslint-pulsovi",
+  "name": "esenv",
   "version": "1.0.0",
   "description": "my own eslint rules",
-  "main": "index.js",
+  "main": "lib/index.js",
   "bin": {
-    "eslint-pulsovi-watch": "./bin/eslint-watch.js"
+    "esenv": "./bin/esenv.js"
   },
   "scripts": {
-    "watch": "node ./bin/eslint-watch"
+    "start": "node ./lib/index.js watch"
   },
   "repository": "https://github.com/pulsovi/eslint-pulsovi.git",
   "author": "David GABISON <david.gabison@outlook.com>",
@@ -15,6 +15,9 @@
   "private": false,
   "dependencies": {
     "chalk": "^4.1.0",
+    "commander": "^6.2.0",
+    "configstore": "^5.0.1",
+    "debug": "^4.3.1",
     "diff": "^4.0.2",
     "json-parse-safe": "^2.0.0",
     "sha1": "^1.1.1"

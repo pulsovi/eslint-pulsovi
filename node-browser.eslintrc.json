@@ -99,7 +99,7 @@
     "lines-between-class-members": ["error", "always"],
     "max-classes-per-file": "warn",
     "max-depth": "error",
-    "max-len": ["error", { "code": 99 }],
+    "max-len": ["error", { "code": 101 }],
     "max-lines": "error",
     "max-lines-per-function": "warn",
     "max-nested-callbacks": "error",
@@ -248,7 +248,7 @@
       "unnecessary": false,
       "numbers": true
     }],
-    "quotes": ["error", "double", { "avoidEscape": true }],
+    "quotes": ["error", "single", { "avoidEscape": true }],
     "radix": "error",
     "require-await": "error",
     "require-unicode-regexp": "error",

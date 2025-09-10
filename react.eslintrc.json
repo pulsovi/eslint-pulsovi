@@ -8,6 +8,10 @@
     "eslint:recommended",
     "plugin:react/recommended"
   ],
+  "overrides": [{
+    "files": ["*.jsx", "*.js"]
+  }],
+  "parser": "espree",
   "parserOptions": {
     "sourceType": "module"
   },
@@ -16,6 +20,14 @@
     "react-hooks"
   ],
   "reportUnusedDisableDirectives": true,
+  "settings": {
+    "import/resolver": {
+        "node": { "extensions": [".js", ".jsx"] }
+    },
+    "react": {
+      "version": "detect"
+    }
+  },
   "rules": {
     "accessor-pairs": "error",
     "array-bracket-newline": ["error", "consistent"],
@@ -71,7 +83,7 @@
         "peerDependencies": false
     }],
     "import/order": ["error", {
-        "alphabetize": {"order": "ignore", "caseInsensitive": true},
+        "alphabetize": {"order": "asc", "caseInsensitive": true},
         "groups": [
             "builtin",
             "external",
@@ -91,7 +103,8 @@
     "keyword-spacing": ["error", { "after": true, "before": true }],
     "line-comment-position": "error",
     "linebreak-style": ["error", "unix"],
-    "lines-around-comment": ["error", {
+    "lines-around-comment": ["warn", {
+        "allowBlockStart": true,
         "allowClassStart": true
     }],
     "lines-around-directive": "error",
@@ -100,7 +113,7 @@
     "max-depth": "error",
     "max-len": ["error", { "code": 99 }],
     "max-lines": "error",
-    "max-lines-per-function": "warn",
+    "max-lines-per-function": "off",
     "max-nested-callbacks": "error",
     "max-params": ["error", 4],
     "max-statements": ["warn", { "max": 50 }],
@@ -114,12 +127,12 @@
     "no-array-constructor": "error",
     "no-async-promise-executor": "warn",
     "no-await-in-loop": "warn",
-    "no-bitwise": "warn",
+    "no-bitwise": ["warn", { "int32Hint": true }],
     "no-buffer-constructor": "error",
     "no-caller": "error",
     "no-catch-shadow": "error",
     "no-confusing-arrow": "error",
-    "no-console": ["error"],
+    "no-console": ["warn"],
     "no-continue": "error",
     "no-div-regex": "error",
     "no-duplicate-imports": "error",
@@ -149,7 +162,7 @@
     "no-lone-blocks": "error",
     "no-lonely-if": "error",
     "no-loop-func": "error",
-    "no-magic-numbers": ["warn", { "ignore": [0, 1, 2] }],
+    "no-magic-numbers": ["warn", { "ignore": [-1, 0, 1, 2] }],
     "no-mixed-operators": "error",
     "no-mixed-requires": "error",
     "no-multi-assign": "error",
@@ -191,7 +204,7 @@
     "no-trailing-spaces": "error",
     "no-undef-init": "error",
     "no-undefined": "error",
-    "no-underscore-dangle": "error",
+    "no-underscore-dangle": ["error", { "allowAfterThis": true }],
     "no-unmodified-loop-condition": "error",
     "no-unneeded-ternary": "error",
     "no-unused-expressions": "error",
@@ -239,7 +252,7 @@
     "prefer-promise-reject-errors": "error",
     "prefer-reflect": "error",
     "prefer-regex-literals": "error",
-    "prefer-rest-params": "error",
+    "prefer-rest-params": "warn",
     "prefer-spread": "error",
     "prefer-template": "error",
     "quote-props": ["error", "as-needed", {
@@ -247,7 +260,7 @@
       "unnecessary": false,
       "numbers": true
     }],
-    "quotes": ["error", "double", { "avoidEscape": true }],
+    "quotes": ["error", "single", { "avoidEscape": true }],
     "radix": "error",
     "react-hooks/rules-of-hooks": "error",
     "react/no-typos": "error",
@@ -279,13 +292,5 @@
     "wrap-regex": "error",
     "yield-star-spacing": "error",
     "yoda": "off"
-  },
-  "settings": {
-    "import/resolver": {
-        "node": { "extensions": [".js", ".jsx"] }
-    },
-    "react": {
-      "version": "detect"
-    }
   }
 }
